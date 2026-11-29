@@ -118,6 +118,9 @@ final class PaletteDyeMenu implements DyeMenu {
 
         ConfigurationNode menuNode = config.node("menu");
         TITLE = menuNode.node("title").getString("");
+        if (TITLE.isBlank()) {
+            TITLE = Settings.getDyeMenuName();
+        }
         ROWS = Math.max(1, Math.min(MAX_ROWS, menuNode.node("rows").getInt(6)));
         COLOR_START_SLOT = menuNode.node("color-start-slot").getInt(18);
         CONFIGURED_PAGE_SIZE = Math.max(1, menuNode.node("color-page-size").getInt(36));
@@ -150,22 +153,17 @@ final class PaletteDyeMenu implements DyeMenu {
         loadShades(config.node("shades"));
         COLORS = isCustomMode() ? buildCustomColors(config.node("colors")) : buildPalette(config.node("base-colors"));
 
-        INPUT_SLOT = menuNode.node("input-slot").virtual()
-                ? Settings.getDyeMenuInputSlot()
-                : menuNode.node("input-slot").getInt(Settings.getDyeMenuInputSlot());
-        OUTPUT_SLOT = menuNode.node("output-slot").virtual()
-                ? Settings.getDyeMenuOutputSlot()
-                : menuNode.node("output-slot").getInt(Settings.getDyeMenuOutputSlot());
-        String paletteTitle = TITLE.isBlank() ? Settings.getDyeMenuName() : TITLE;
-        TITLE_HAS_PAGE_PLACEHOLDER = paletteTitle.contains("{page}")
-                || paletteTitle.contains("{pages}")
-                || paletteTitle.contains("{target_page}");
+        INPUT_SLOT = menuNode.node("input-slot").getInt(Settings.getDyeMenuInputSlot());
+        OUTPUT_SLOT = menuNode.node("output-slot").getInt(Settings.getDyeMenuOutputSlot());
+        TITLE_HAS_PAGE_PLACEHOLDER = TITLE.contains("{page}")
+                || TITLE.contains("{pages}")
+                || TITLE.contains("{target_page}");
         if (!isValidSlot(INPUT_SLOT)) {
-            MessagesUtil.sendDebugMessages("Dye menu input slot " + INPUT_SLOT + " is outside the palette menu. Falling back to slot 10. Check menu.input-slot in palette_dye_menu.yml or dye-menu.input-slot in config.yml.", Level.WARNING);
+            MessagesUtil.sendDebugMessages("Dye menu input slot " + INPUT_SLOT + " is outside the palette menu. Check menu.input-slot in palette_dye_menu.yml.", Level.WARNING);
             INPUT_SLOT = Math.min(10, ROWS * ROW_SIZE - 1);
         }
         if (!isValidSlot(OUTPUT_SLOT)) {
-            MessagesUtil.sendDebugMessages("Dye menu output slot " + OUTPUT_SLOT + " is outside the palette menu. Falling back to slot 16. Check menu.output-slot in palette_dye_menu.yml or dye-menu.output-slot in config.yml.", Level.WARNING);
+            MessagesUtil.sendDebugMessages("Dye menu output slot " + OUTPUT_SLOT + " is outside the palette menu. Check menu.output-slot in palette_dye_menu.yml.", Level.WARNING);
             OUTPUT_SLOT = Math.min(16, ROWS * ROW_SIZE - 1);
         }
         if (INPUT_SLOT == OUTPUT_SLOT) {
@@ -544,8 +542,7 @@ final class PaletteDyeMenu implements DyeMenu {
         }
 
         private Component titleComponent(int pageIndex) {
-            String title = TITLE.isBlank() ? Settings.getDyeMenuName() : TITLE;
-            title = applyPlaceholders(title, pagePlaceholders(pageIndex));
+            String title = applyPlaceholders(TITLE, pagePlaceholders(pageIndex));
             title = Hooks.processPlaceholders(viewer, title);
             return MiniMessage.miniMessage().deserialize(title);
         }

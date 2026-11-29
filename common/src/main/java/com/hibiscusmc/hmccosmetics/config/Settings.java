@@ -305,9 +305,10 @@ public class Settings {
 
         ConfigurationNode dyeMenuSettings = source.node(DYE_MENU_PATH);
 
-        dyeMenuName = dyeMenuSettings.node(DYE_MENU_NAME).getString("Dye Menu");
-        dyeMenuInputSlot = dyeMenuSettings.node(DYE_MENU_INPUT_SLOT).getInt(19);
-        dyeMenuOutputSlot = dyeMenuSettings.node(DYE_MENU_OUTPUT_SLOT).getInt(25);
+        // Keep legacy layout values available for older menu files and HMCColor.
+        dyeMenuName = dyeMenuSettings.node(DYE_MENU_NAME).getString("<white>");
+        dyeMenuInputSlot = dyeMenuSettings.node(DYE_MENU_INPUT_SLOT).getInt(10);
+        dyeMenuOutputSlot = dyeMenuSettings.node(DYE_MENU_OUTPUT_SLOT).getInt(16);
         dyeMenuEnabled = dyeMenuSettings.node(ENABLED_PATH).getBoolean(true);
 
         ConfigurationNode hookSettings = source.node(HOOK_SETTING_PATH);

@@ -146,12 +146,6 @@ menu-settings:
     unequip-click: "ANY" # ANY or ClickType, https://jd.papermc.io/paper/org/bukkit/event/inventory/ClickType.html
 dye-menu:
   enabled: true
-  # If you use ItemsAdder, set this to "<white>:img_offset_-8::img_hmcc_dye_menu:"
-  # If you use Oraxen, set this to "<white><s:-8><g:hmcc_dye_menu>"
-  # If you use Nexo, set this to "<white><shift:-8><glyph:hmcc_dye_menu>"
-  title: "<white>"
-  input-slot: 10
-  output-slot: 16
 hook-settings:
   itemsadder:
     # This causes the plugin to reload itself after any ItemsAdder change. This keeps the plugin fully up to date with IA, but

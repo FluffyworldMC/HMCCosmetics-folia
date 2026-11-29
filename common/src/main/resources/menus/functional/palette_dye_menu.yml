@@ -20,8 +20,7 @@
 #   Palette items: {color_name} {shade_name} {shade} {hex} {hex_code} {color}
 #                  {page} {pages}
 #   Navigation:    {page} {pages} {target_page}
-#   Title:         {page} {pages} {target_page} (menu.title below, or
-#                  dye-menu.title in config.yml when menu.title is blank)
+#   Title:         {page} {pages} {target_page}
 #
 # {hex}      -> FF0000
 # {hex_code} -> #FF0000
@@ -42,13 +41,11 @@
 mode: palette
 
 menu:
-  # Title of this menu. Leave blank to use dye-menu.title from config.yml.
+  # Title of this menu.
   title: "<white>Colors"
   # 1 to 6 rows.
   rows: 6
   # Slots for the cosmetic being dyed (input) and the preview (output).
-  # Remove these two lines to fall back to dye-menu.input-slot / output-slot
-  # in config.yml.
   input-slot: 10
   output-slot: 16
   # First slot used by the palette. Colors fill consecutive slots from here.

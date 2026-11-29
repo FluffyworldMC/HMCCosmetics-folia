@@ -94,6 +94,7 @@ public class InternalDyeMenu implements DyeMenu {
     private final ArrayList<Integer> PRIMARY_COLORS_SLOTS = new ArrayList<>();
     private final ArrayList<Integer> SECONDARY_COLORS_SLOTS = new ArrayList<>();
 
+    private String TITLE;
     private int INPUT_SLOT;
     private int OUTPUT_SLOT;
 
@@ -192,12 +193,9 @@ public class InternalDyeMenu implements DyeMenu {
             PRIMARY_COLORS = DEFAULT_PRIMARY_COLORS;
         }
 
-        INPUT_SLOT = config.node("input-slot").virtual()
-                ? Settings.getDyeMenuInputSlot()
-                : config.node("input-slot").getInt(Settings.getDyeMenuInputSlot());
-        OUTPUT_SLOT = config.node("output-slot").virtual()
-                ? Settings.getDyeMenuOutputSlot()
-                : config.node("output-slot").getInt(Settings.getDyeMenuOutputSlot());
+        TITLE = config.node("title").getString(Settings.getDyeMenuName());
+        INPUT_SLOT = config.node("input-slot").getInt(Settings.getDyeMenuInputSlot());
+        OUTPUT_SLOT = config.node("output-slot").getInt(Settings.getDyeMenuOutputSlot());
 
         loadCustomColorSettings(config.node("custom-color"));
         validateCustomColorSettings();
@@ -253,7 +251,7 @@ public class InternalDyeMenu implements DyeMenu {
             return;
         }
 
-        Gui gui = new ChestGuiBuilder().rows(ROWS).title(MiniMessage.miniMessage().deserialize(Hooks.processPlaceholders(viewer, Settings.getDyeMenuName()))).create();
+        Gui gui = new ChestGuiBuilder().rows(ROWS).title(MiniMessage.miniMessage().deserialize(Hooks.processPlaceholders(viewer, TITLE))).create();
         gui.setUpdating(true);
         gui.setDefaultClickAction(event -> event.setCancelled(true));
         gui.setDefaultTopClickAction(event -> {

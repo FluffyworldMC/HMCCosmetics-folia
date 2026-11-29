@@ -4,10 +4,13 @@
 # The "Custom Color" button below opens the advanced paginated palette menu
 # configured in menus/functional/palette_dye_menu.yml.
 
-# Optional: override dye-menu.input-slot / output-slot from config.yml for this
-# menu only. Remove these two lines to keep using config.yml.
-# input-slot: 10
-# output-slot: 16
+# If you use ItemsAdder, set the title to "<white>:img_offset_-8::img_hmcc_dye_menu:"
+# If you use Oraxen, set the title to "<white><s:-8><g:hmcc_dye_menu>"
+# If you use Nexo, set the title to "<white><shift:-8><glyph:hmcc_dye_menu>"
+title: "<white>"
+# Slots for the cosmetic being dyed (input) and the preview (output).
+input-slot: 10
+output-slot: 16
 
 # The primary color item that will be dyed. If the item is not provided (commented out or deleted), it'll default to the actual cosmetic being dyed.
 # Default configs:
