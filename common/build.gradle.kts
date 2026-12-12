@@ -16,6 +16,7 @@ dependencies {
     compileOnly(libs.netty.transport)
     compileOnly(libs.hibiscuscommons)
     compileOnly(libs.placeholderapi)
+    compileOnly("net.luckperms:api:5.5")
     compileOnly(libs.modelengine)
     compileOnly(libs.nexo)
     compileOnly(libs.bundles.betterhud)

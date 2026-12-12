@@ -28,6 +28,9 @@ public class CosmeticCommandTabComplete implements TabCompleter {
     @Nullable
     @Override
     public List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, @NotNull String @NotNull [] args) {
+        if (args.length >= 2 && args[0].equalsIgnoreCase("token")) {
+            return completeTokenCommand(sender, args);
+        }
         List<String> completions = new ArrayList<>();
         List<String> finalCompletions = new ArrayList<>();
 
@@ -140,5 +143,27 @@ public class CosmeticCommandTabComplete implements TabCompleter {
 
         Collections.sort(finalCompletions);
         return finalCompletions;
+    }
+
+    private List<String> completeTokenCommand(CommandSender sender, String[] args) {
+        if (!CosmeticCommand.hasPermission(sender, CosmeticCommand.GIVE_TOKEN_PERMISSION)) return List.of();
+        if (args.length > 2 && !args[1].equalsIgnoreCase("give")) return List.of();
+
+        List<String> completions = switch (args.length) {
+            case 2 -> List.of("give");
+            case 3 -> Cosmetics.values().stream()
+                    .filter(Cosmetic::requiresPermission)
+                    .map(Cosmetic::getId)
+                    .toList();
+            case 4 -> Bukkit.getOnlinePlayers().stream()
+                    .filter(target -> !(sender instanceof Player player) || player.canSee(target))
+                    .map(Player::getName)
+                    .toList();
+            case 5 -> List.of("1", "16", "64");
+            default -> List.of();
+        };
+        List<String> matches = StringUtil.copyPartialMatches(args[args.length - 1], completions, new ArrayList<>());
+        Collections.sort(matches);
+        return matches;
     }
 }

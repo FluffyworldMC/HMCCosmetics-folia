@@ -53,3 +53,15 @@ enabled-all: "%prefix% <gradient:#6D9DC5:#45CDE9>Enabled cosmetics for all playe
 
 debug-enabled: "%prefix% <gradient:#6D9DC5:#45CDE9>Enabled Debug Mode!"
 debug-disabled: "%prefix% <gradient:#6D9DC5:#45CDE9>Disabled Debug Mode!"
+
+token-give-usage: "%prefix% <yellow>/cosmetics token give <cosmetic> <player> [amount 1-64]"
+token-disabled: "%prefix% <red>ระบบโทเคนยังไม่พร้อมใช้งาน"
+token-no-luckperms: "%prefix% <red>ระบบโทเคนต้องใช้ LuckPerms"
+token-invalid-cosmetic: "%prefix% <red>หาแฟชั่นของโทเคนนี้ไม่พบ หรือแฟชั่นนี้ไม่มี permission"
+token-invalid-item: "%prefix% <red>สร้างไอเท็มโทเคนไม่ได้ กรุณาตรวจ tokens.yml"
+token-given: "%prefix% <green>แจกโทเคน <cosmetic_name> x<amount> ให้ <player> แล้ว"
+token-already-unlocked: "%prefix% <yellow>คุณปลดล็อก <cosmetic_name> แล้ว โทเคนยังอยู่"
+token-pending: "%prefix% <yellow>กำลังดำเนินการปลดล็อกโทเคนก่อนหน้า"
+token-unlocked: "%prefix% <green>ปลดล็อก <cosmetic_name> ถาวรแล้ว"
+token-refunded: "%prefix% <red>ปลดล็อก <cosmetic_name> ไม่สำเร็จ คืนโทเคนให้แล้ว"
+token-refunds-delivered: "%prefix% <yellow>คืนโทเคนที่ปลดล็อกไม่สำเร็จให้แล้ว"

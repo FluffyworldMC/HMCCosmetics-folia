@@ -24,6 +24,7 @@ import com.hibiscusmc.hmccosmetics.hooks.worldguard.WGHook;
 import com.hibiscusmc.hmccosmetics.hooks.worldguard.WGListener;
 import com.hibiscusmc.hmccosmetics.listener.*;
 import com.hibiscusmc.hmccosmetics.packets.CosmeticPacketInterface;
+import com.hibiscusmc.hmccosmetics.token.CosmeticTokens;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUsers;
 import com.hibiscusmc.hmccosmetics.util.search.PlayerSearchManager;
@@ -63,6 +64,9 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
     @Getter
     private PlayerSearchManager playerSearchManager;
 
+    @Getter
+    private CosmeticTokens cosmeticTokens;
+
     public HMCCosmeticsPlugin() {
         super(13873, 1879);
         new HookHMCCosmetics();
@@ -76,6 +80,7 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
 
         // Plugin startup logic
         instance = this;
+        cosmeticTokens = new CosmeticTokens(this);
 
         // File setup
         saveDefaultConfig();
@@ -136,6 +141,7 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
         getServer().getPluginManager().registerEvents(new PlayerGameListener(), this);
         getServer().getPluginManager().registerEvents(new ServerListener(), this);
         getServer().getPluginManager().registerEvents(new PlayerMovementListener(), this);
+        getServer().getPluginManager().registerEvents(cosmeticTokens, this);
         getServer().getPluginManager().registerEvents(this.playerSearchManager.getEngine(), this);
 
         if (HibiscusCommonsPlugin.isOnPaper()) {
@@ -260,6 +266,7 @@ public final class HMCCosmeticsPlugin extends HibiscusPlugin {
 
         // Cosmetics setup
         Cosmetics.setup();
+        getInstance().getCosmeticTokens().reload();
 
         // Menus setup
         Menus.setup();

@@ -1,0 +1,24 @@
+# Appearance of the item handed out by /cosmetics token give.
+# Available MiniMessage tags are <cosmetic_name>, <cosmetic_id> and <cosmetic_permission>.
+# Material supports Bukkit names and custom item IDs supported by HibiscusCommons.
+enabled: true
+item:
+  material: PAPER
+  # Optional namespaced item model from the resource pack.
+  # item_model: "xcosmetics:token/default"
+  name: "<#FCD05C>โทเคนแฟชั่น <white>• <cosmetic_name>"
+  lore:
+    - ""
+    - "<#8BFFF5>คลิกขวาเพื่อปลดล็อกแฟชั่นถาวร"
+    - "<gray>แฟชั่น <white><cosmetic_name>"
+    - "<gray>ใช้แล้วโทเคนจะหายไป 1 ชิ้น"
+
+# Optional item overrides by cosmetic ID. Omitted fields use the defaults above.
+# cosmetics:
+#   buckeye_wings:
+#     item:
+#       material: "craftengine:xcosmetics:buckeye_token"
+#       item_model: "xcosmetics:token/buckeye_wings"
+#       lore:
+#         - "<#8BFFF5>คลิกขวาเพื่อปลดล็อก <cosmetic_name>"
+cosmetics: {}

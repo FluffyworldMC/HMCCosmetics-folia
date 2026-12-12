@@ -92,7 +92,8 @@ bukkit {
     depend = listOf("HibiscusCommons")
     softDepend = listOf(
         "Nexo", "BetterHud", "ModelEngine", "Oraxen", "ItemsAdder", "Geary", "HMCColor", "WorldGuard",
-        "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco"
+        "MythicMobs", "PlaceholderAPI", "SuperVanish", "PremiumVanish", "LibsDisguises", "Denizen", "MMOItems", "Eco",
+        "LuckPerms"
     )
 
     commands {
@@ -112,7 +113,7 @@ bukkit {
             "cmd.reload", "cmd.apply.other", "cmd.unapply.other", "cmd.hide", "cmd.show", "cmd.toggle",
             "cmd.hide.other", "cmd.show.other", "cmd.toggle.other", "cmd.wardrobe.other", "cmd.menu.other",
             "cmd.debug", "unapplydeath.bypass", "cmd.disableall", "cmd.hiddenreasons", "cmd.clearhiddenreasons",
-            "cmd.hiddenreasons.other", "cmd.clearhiddenreasons.other", "dye.custom-color"
+            "cmd.hiddenreasons.other", "cmd.clearhiddenreasons.other", "dye.custom-color", "cmd.givetoken"
         )
 
         for (node in everyone) register("hmccosmetics.$node") { default = Default.TRUE }

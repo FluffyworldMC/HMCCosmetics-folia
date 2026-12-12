@@ -43,8 +43,11 @@ public class CosmeticCommand implements CommandExecutor {
 
     public record SubCommandInfo(String name, String permission, String usage, String description) {}
 
+    static final String GIVE_TOKEN_PERMISSION = "hmccosmetics.cmd.givetoken";
+
     public static final List<SubCommandInfo> SUBCOMMANDS = List.of(
             new SubCommandInfo("apply", "hmccosmetics.cmd.apply", "/cosmetics apply <cosmetic> [player] [color]", "Equip a cosmetic"),
+            new SubCommandInfo("token", GIVE_TOKEN_PERMISSION, "/cosmetics token give <cosmetic> <player> [amount]", "Give a cosmetic unlock token"),
             new SubCommandInfo("unapply", "hmccosmetics.cmd.unapply", "/cosmetics unapply <slot|all> [player]", "Unequip a cosmetic slot"),
             new SubCommandInfo("menu", "hmccosmetics.cmd.menu", "/cosmetics menu [menu] [player]", "Open a cosmetic menu"),
             new SubCommandInfo("wardrobes", "hmccosmetics.cmd.wardrobe", "/cosmetics wardrobes <wardrobe> [player]", "Enter or leave a wardrobe"),
@@ -108,6 +111,23 @@ public class CosmeticCommand implements CommandExecutor {
 
         switch (args[0].toLowerCase()) {
             case "help" -> sendHelp(sender);
+            case "token", "givetoken" -> {
+                if (!hasPermission(sender, GIVE_TOKEN_PERMISSION)) {
+                    if (!silent) MessagesUtil.sendMessage(sender, "no-permission");
+                    return true;
+                }
+                int firstArgument = 1;
+                if (args[0].equalsIgnoreCase("token")) {
+                    if (args.length < 2 || !args[1].equalsIgnoreCase("give")) {
+                        if (!silent) MessagesUtil.sendMessage(sender, "token-give-usage");
+                        return true;
+                    }
+                    firstArgument = 2;
+                }
+                HMCCosmeticsPlugin.getInstance().getCosmeticTokens()
+                        .give(sender, Arrays.copyOfRange(args, firstArgument, args.length), silent);
+                return true;
+            }
             case "reload" -> {
                 if (!hasPermission(sender, "hmccosmetics.cmd.reload")) {
                     if (!silent) MessagesUtil.sendMessage(sender, "no-permission");
