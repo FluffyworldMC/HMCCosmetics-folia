@@ -1,5 +1,6 @@
 # Appearance of the item handed out by /cosmetics token give.
 # Available MiniMessage tags are <cosmetic_name>, <cosmetic_id> and <cosmetic_permission>.
+# Name and lore also accept colors such as &#FCD05C and &f. Text is upright unless styled with <i> or &o.
 # Material supports Bukkit names and custom item IDs supported by HibiscusCommons.
 enabled: true
 item:

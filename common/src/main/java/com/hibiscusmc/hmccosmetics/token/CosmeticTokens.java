@@ -6,7 +6,6 @@ import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
 import com.hibiscusmc.hmccosmetics.util.HMCCServerUtils;
 import com.hibiscusmc.hmccosmetics.util.MessagesUtil;
 import me.lojosho.hibiscuscommons.config.serializer.ItemSerializer;
-import me.lojosho.hibiscuscommons.util.AdventureUtils;
 import me.lojosho.shaded.configurate.ConfigurationNode;
 import me.lojosho.shaded.configurate.serialize.SerializationException;
 import me.lojosho.shaded.configurate.yaml.YamlConfigurationLoader;
@@ -207,7 +206,7 @@ public final class CosmeticTokens implements Listener {
         TagResolver tags = tags(cosmetic);
         String name = item.node("name").getString("<cosmetic_name>");
         List<Component> lore = item.node("lore").getList(String.class, List.of()).stream()
-                .map(line -> AdventureUtils.MINI_MESSAGE.deserialize(line, tags))
+                .map(line -> TokenText.format(line, tags))
                 .toList();
         item.removeChild("name");
         item.removeChild("lore");
@@ -216,7 +215,7 @@ public final class CosmeticTokens implements Listener {
         ItemMeta meta = stack.getItemMeta();
         if (meta == null) throw new IllegalArgumentException("Token item cannot store cosmetic ID");
         applyItemModel(meta, item.node("item_model").getString(""));
-        meta.displayName(AdventureUtils.MINI_MESSAGE.deserialize(name, tags));
+        meta.displayName(TokenText.format(name, tags));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(cosmeticKey, PersistentDataType.STRING, cosmetic.getId());
         stack.setItemMeta(meta);
@@ -241,7 +240,7 @@ public final class CosmeticTokens implements Listener {
         ItemStack item = cosmetic.getItem();
         Component displayName = name == null || name.isBlank()
                 ? (item == null ? Component.text(cosmetic.getId()) : item.effectiveName())
-                : AdventureUtils.MINI_MESSAGE.deserialize(name);
+                : TokenText.parse(name, TagResolver.empty());
         return TagResolver.resolver(
                 Placeholder.component("cosmetic_name", displayName),
                 Placeholder.unparsed("cosmetic_id", cosmetic.getId()),
