@@ -1,11 +1,11 @@
 # Appearance of the item handed out by /cosmetics token give.
 # Available MiniMessage tags are <cosmetic_name>, <cosmetic_id> and <cosmetic_permission>.
 # Name and lore also accept colors such as &#FCD05C and &f. Text is upright unless styled with <i> or &o.
-# Material supports Bukkit names and custom item IDs supported by HibiscusCommons.
+# Tokens inherit the cosmetic's material and item model, including CraftEngine items.
 enabled: true
 item:
-  material: PAPER
-  # Optional namespaced item model from the resource pack.
+  material: PAPER # Fallback for cosmetics without a material or display item.
+  # Optional fallback model for items that do not inherit a cosmetic's appearance.
   # item_model: "xcosmetics:token/default"
   name: "<#FCD05C>โทเคนแฟชั่น <white>• <cosmetic_name>"
   lore:
@@ -14,7 +14,8 @@ item:
     - "<gray>แฟชั่น <white><cosmetic_name>"
     - "<gray>ใช้แล้วโทเคนจะหายไป 1 ชิ้น"
 
-# Optional item overrides by cosmetic ID. Omitted fields use the defaults above.
+# Optional overrides by cosmetic ID. Set material to use a different base item,
+# or item_model to replace only the inherited model.
 # cosmetics:
 #   buckeye_wings:
 #     item:

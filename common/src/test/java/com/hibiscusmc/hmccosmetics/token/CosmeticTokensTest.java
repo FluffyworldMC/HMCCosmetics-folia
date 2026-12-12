@@ -4,6 +4,7 @@ import com.hibiscusmc.hmccosmetics.HMCCosmeticsPlugin;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetics;
 import com.hibiscusmc.hmccosmetics.util.MessagesUtil;
+import me.lojosho.shaded.configurate.BasicConfigurationNode;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Server;
@@ -16,6 +17,7 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.inventory.meta.components.CustomModelDataComponent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.PluginManager;
@@ -30,7 +32,10 @@ import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.*;
 
 class CosmeticTokensTest {
@@ -178,5 +183,53 @@ class CosmeticTokensTest {
         ItemMeta meta = mock(ItemMeta.class);
         assertThrows(IllegalArgumentException.class, () -> CosmeticTokens.applyItemModel(meta, "XCosmetics:Invalid Model"));
         verifyNoInteractions(meta);
+    }
+
+    @Test
+    void takesTheCraftEngineMaterialBeforeGlobalTokenAppearance() throws Exception {
+        var config = BasicConfigurationNode.root();
+        config.node("item", "material").set("PAPER");
+        config.node("item", "item_model").set("xcosmetics:token/default");
+        config.node("item", "name").set("Unlock <cosmetic_name>");
+
+        String sourceMaterial = "craftengine:lanshan_cos_adventurer:adventurer_hat";
+        var appearance = CosmeticTokens.tokenItemConfig(config, "adventurer_hat", sourceMaterial, true);
+
+        assertTrue(appearance.inheritAppearance());
+        assertEquals(sourceMaterial, appearance.item().node("material").getString());
+        assertTrue(appearance.item().node("item_model").virtual());
+        assertEquals("Unlock <cosmetic_name>", appearance.item().node("name").getString());
+    }
+
+    @Test
+    void keepsAnExplicitPerCosmeticOverride() throws Exception {
+        var config = BasicConfigurationNode.root();
+        var override = config.node("cosmetics", ID, "item");
+        override.node("item_model").set("xcosmetics:token/buckeye");
+        var appearance = CosmeticTokens.tokenItemConfig(config, ID, "FEATHER", true);
+        assertTrue(appearance.inheritAppearance());
+        assertEquals("xcosmetics:token/buckeye", appearance.item().node("item_model").getString());
+
+        override.node("material").set("PAPER");
+        appearance = CosmeticTokens.tokenItemConfig(config, ID, "FEATHER", true);
+        assertFalse(appearance.inheritAppearance());
+        assertEquals("PAPER", appearance.item().node("material").getString());
+    }
+
+    @Test
+    void copiesTheResolvedCosmeticModelAndCustomModelData() {
+        var cosmeticMeta = mock(ItemMeta.class);
+        var tokenMeta = mock(ItemMeta.class);
+        var model = NamespacedKey.fromString("lanshan_cos_adventurer:adventurer_hat");
+        var data = mock(CustomModelDataComponent.class);
+        when(cosmeticMeta.hasItemModel()).thenReturn(true);
+        when(cosmeticMeta.getItemModel()).thenReturn(model);
+        when(cosmeticMeta.hasCustomModelDataComponent()).thenReturn(true);
+        when(cosmeticMeta.getCustomModelDataComponent()).thenReturn(data);
+
+        CosmeticTokens.inheritCosmeticModel(tokenMeta, cosmeticMeta);
+
+        verify(tokenMeta).setItemModel(model);
+        verify(tokenMeta).setCustomModelDataComponent(data);
     }
 }

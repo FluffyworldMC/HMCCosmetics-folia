@@ -201,8 +201,11 @@ public final class CosmeticTokens implements Listener {
     }
 
     private ItemStack createItem(ConfigurationNode config, Cosmetic cosmetic) throws SerializationException {
-        ConfigurationNode item = config.node("item").copy();
-        config.node("cosmetics", cosmetic.getId(), "item").childrenMap().forEach((key, value) -> item.node(key).from(value));
+        String material = cosmetic.getMaterial();
+        ItemStack cosmeticItem = cosmetic.getItem();
+        TokenItemConfig appearance = tokenItemConfig(config, cosmetic.getId(), material,
+                cosmeticItem != null && !cosmeticItem.getType().isAir());
+        ConfigurationNode item = appearance.item();
         TagResolver tags = tags(cosmetic);
         String name = item.node("name").getString("<cosmetic_name>");
         List<Component> lore = item.node("lore").getList(String.class, List.of()).stream()
@@ -210,16 +213,54 @@ public final class CosmeticTokens implements Listener {
                 .toList();
         item.removeChild("name");
         item.removeChild("lore");
-        ItemStack stack = ItemSerializer.INSTANCE.deserialize(ItemStack.class, item);
+        // An API-provided cosmetic may have a display stack but no material ID to resolve.
+        ItemStack stack = appearance.inheritAppearance() && (material == null || material.isBlank())
+                ? cosmeticItem : ItemSerializer.INSTANCE.deserialize(ItemStack.class, item);
         if (stack == null || stack.getType().isAir()) throw new IllegalArgumentException("Token item has no valid material");
         ItemMeta meta = stack.getItemMeta();
         if (meta == null) throw new IllegalArgumentException("Token item cannot store cosmetic ID");
+        if (appearance.inheritAppearance()) {
+            ItemMeta cosmeticMeta = cosmeticItem == null ? null : cosmeticItem.getItemMeta();
+            inheritCosmeticModel(meta, cosmeticMeta);
+            ConfigurationNode cosmeticConfig = cosmetic.getConfig();
+            if (cosmeticConfig != null && !meta.hasItemModel()) {
+                applyItemModel(meta, cosmeticConfig.node("item", "item_model").getString(""));
+            }
+        }
         applyItemModel(meta, item.node("item_model").getString(""));
         meta.displayName(TokenText.format(name, tags));
         meta.lore(lore);
         meta.getPersistentDataContainer().set(cosmeticKey, PersistentDataType.STRING, cosmetic.getId());
         stack.setItemMeta(meta);
         return stack.asOne();
+    }
+
+    record TokenItemConfig(ConfigurationNode item, boolean inheritAppearance) {}
+
+    static TokenItemConfig tokenItemConfig(ConfigurationNode config, String cosmeticId, String cosmeticMaterial,
+                                           boolean hasDisplayItem) throws SerializationException {
+        ConfigurationNode overrides = config.node("cosmetics", cosmeticId, "item");
+        boolean hasMaterial = cosmeticMaterial != null && !cosmeticMaterial.isBlank();
+        boolean inheritAppearance = overrides.node("material").getString("").isBlank() && (hasMaterial || hasDisplayItem);
+        ConfigurationNode item = config.node("item").copy();
+        overrides.childrenMap().forEach((key, value) -> item.node(key).from(value));
+        if (inheritAppearance) {
+            if (hasMaterial) {
+                item.node("material").set(cosmeticMaterial);
+            }
+            if (overrides.node("item_model").virtual()) {
+                item.removeChild("item_model");
+            }
+        }
+        return new TokenItemConfig(item, inheritAppearance);
+    }
+
+    static void inheritCosmeticModel(ItemMeta token, ItemMeta cosmetic) {
+        if (cosmetic == null) return;
+        if (cosmetic.hasItemModel()) token.setItemModel(cosmetic.getItemModel());
+        if (cosmetic.hasCustomModelDataComponent()) {
+            token.setCustomModelDataComponent(cosmetic.getCustomModelDataComponent());
+        }
     }
 
     static void applyItemModel(ItemMeta meta, String model) {
