@@ -54,6 +54,10 @@ public class CosmeticUser implements CosmeticHolder {
     private final UUID uniqueId;
     private MyScheduledTask tickTask;
     private UUID cosmeticWorld;
+    // Owned by the player's entity scheduler. Do not repeatedly equip an unchanged
+    // offhand on the local client just to keep nearby viewers up to date.
+    private ItemStack lastSelfOffhandItem;
+    private ItemStack lastSelfRealOffhandItem;
     private final HashMap<CosmeticSlot, Cosmetic> playerCosmetics = new HashMap<>();
     private UserWardrobeManager userWardrobeManager;
     private UserBalloonManager userBalloonManager;
@@ -210,7 +214,7 @@ public class CosmeticUser implements CosmeticHolder {
             this.showCosmetics(HiddenReason.VANISH);
         }
 
-        this.updateCosmetic();
+        this.updateCosmetic(false);
 
         if(isHidden() && !playerCosmetics.isEmpty()) {
             MessagesUtil.sendActionBar(getPlayer(), "hidden-cosmetics");
@@ -229,6 +233,7 @@ public class CosmeticUser implements CosmeticHolder {
         if (currentWorld.equals(cosmeticWorld)) return;
         UUID previousWorld = cosmeticWorld;
         cosmeticWorld = currentWorld;
+        invalidateSelfOffhand();
         if (previousWorld == null || isInWardrobe()) return;
 
         if (Settings.getDisabledWorlds().contains(entity.getWorld().getName())) {
@@ -375,6 +380,10 @@ public class CosmeticUser implements CosmeticHolder {
     }
 
     public void updateCosmetic() {
+        updateCosmetic(true);
+    }
+
+    private void updateCosmetic(boolean forceSelfOffhand) {
         MessagesUtil.sendDebugMessages("updateCosmetic (All) - start");
         final HashMap<EquipmentSlot, ItemStack> items = new HashMap<>();
 
@@ -393,17 +402,61 @@ public class CosmeticUser implements CosmeticHolder {
                 MessagesUtil.sendDebugMessages("updateCosmetic (All) - " + armorType.getId() + " - " + requireEmpty + " - " + isAir);
                 if (requireEmpty && !isAir) continue;
 
-                items.put(HMCCInventoryUtils.getEquipmentSlot(armorType.getSlot()), armorType.getItem(this));
+                items.put(armorType.getEquipSlot(), getUserCosmeticItem(armorType));
             } else {
                 behavior.dispatchUpdate(this);
             }
         }
 
         final Entity entity = this.getEntity();
+        if (!items.containsKey(EquipmentSlot.OFF_HAND)) invalidateSelfOffhand();
         if(!items.isEmpty() && entity != null) {
-            NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(HMCCPacketManager.getViewers(entity.getLocation()));
+            sendEquipmentUpdates(entity, items, forceSelfOffhand);
             MessagesUtil.sendDebugMessages("updateCosmetic (All) - end - " + items.size());
         }
+    }
+
+    /**
+     * The periodic refresh is needed for newly tracking players, not for the
+     * owner who already has the same offhand. Explicit updates still repair
+     * client-side inventory changes (swap, menu click, teleport, etc.).
+     */
+    public void sendEquipmentUpdates(@NotNull Entity entity, @NotNull Map<EquipmentSlot, ItemStack> items, boolean forceSelfOffhand) {
+        List<Player> viewers = HMCCPacketManager.getViewers(entity.getLocation());
+        ItemStack offhand = items.get(EquipmentSlot.OFF_HAND);
+        if (!(entity instanceof Player owner) || offhand == null) {
+            if (!viewers.isEmpty()) {
+                NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(viewers);
+            }
+            return;
+        }
+
+        ItemStack realOffhand = owner.getInventory().getItem(EquipmentSlot.OFF_HAND);
+        boolean changed = !offhand.equals(lastSelfOffhandItem) || !Objects.equals(realOffhand, lastSelfRealOffhandItem);
+        viewers.removeIf(viewer -> uniqueId.equals(viewer.getUniqueId()));
+        if (forceSelfOffhand || changed) {
+            viewers.add(owner);
+            NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(viewers);
+            lastSelfOffhandItem = offhand.clone();
+            lastSelfRealOffhandItem = realOffhand == null ? null : realOffhand.clone();
+            return;
+        }
+
+        if (!viewers.isEmpty()) {
+            NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(viewers);
+        }
+
+        // Other cosmetic armor must remain refreshed for the owner as before.
+        Map<EquipmentSlot, ItemStack> selfItems = new HashMap<>(items);
+        selfItems.remove(EquipmentSlot.OFF_HAND);
+        if (!selfItems.isEmpty()) {
+            NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), selfItems).sendPacket(List.of(owner));
+        }
+    }
+
+    public void invalidateSelfOffhand() {
+        lastSelfOffhandItem = null;
+        lastSelfRealOffhandItem = null;
     }
 
     public ItemStack getUserCosmeticItem(@NotNull CosmeticSlot slot) {
@@ -550,6 +603,7 @@ public class CosmeticUser implements CosmeticHolder {
         wardrobe = event.getWardrobe();
 
         if (userWardrobeManager == null) {
+            invalidateSelfOffhand();
             userWardrobeManager = new UserWardrobeManager(this, wardrobe);
             userWardrobeManager.start();
         }
@@ -685,6 +739,7 @@ public class CosmeticUser implements CosmeticHolder {
     public void removeArmor(CosmeticSlot slot) {
         EquipmentSlot equipmentSlot = HMCCInventoryUtils.getEquipmentSlot(slot);
         if (equipmentSlot == null) return;
+        if (equipmentSlot == EquipmentSlot.OFF_HAND) invalidateSelfOffhand();
         if (getPlayer() != null) {
             HMCCPacketManager.equipmentSlotUpdate(getEntity().getEntityId(), equipmentSlot, getPlayer().getInventory().getItem(equipmentSlot), HMCCPacketManager.getViewers(getEntity().getLocation()));
         } else {

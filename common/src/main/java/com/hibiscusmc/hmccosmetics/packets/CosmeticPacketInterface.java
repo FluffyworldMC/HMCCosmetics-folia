@@ -106,7 +106,7 @@ public class CosmeticPacketInterface implements PacketInterface {
             } else {
                 CosmeticSlot cosmeticSlot = HMCCInventoryUtils.BukkitCosmeticSlot(slot);
                 if (cosmeticSlot == null) continue;
-                if (Settings.getSlotOption(slot).isRequireEmpty() && player.getInventory().getItem(slot).getType().isAir())
+                if (Settings.getSlotOption(slot).isRequireEmpty() && !player.getInventory().getItem(slot).getType().isAir())
                     continue;
 
                 CosmeticArmorType cosmeticArmor = (CosmeticArmorType) user.getCosmetic(cosmeticSlot);

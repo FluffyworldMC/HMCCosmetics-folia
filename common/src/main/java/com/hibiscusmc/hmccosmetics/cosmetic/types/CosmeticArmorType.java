@@ -5,19 +5,19 @@ import com.hibiscusmc.hmccosmetics.cosmetic.Cosmetic;
 import com.hibiscusmc.hmccosmetics.cosmetic.behavior.CosmeticUpdateBehavior;
 import com.hibiscusmc.hmccosmetics.user.CosmeticUser;
 import com.hibiscusmc.hmccosmetics.util.HMCCInventoryUtils;
-import com.hibiscusmc.hmccosmetics.util.packets.HMCCPacketManager;
 import io.papermc.paper.datacomponent.DataComponentTypes;
 import me.lojosho.hibiscuscommons.HibiscusCommonsPlugin;
 import me.lojosho.hibiscuscommons.nms.MinecraftVersion;
 import me.lojosho.hibiscuscommons.nms.NMSHandlers;
 import me.lojosho.shaded.configurate.ConfigurationNode;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
+
+import java.util.Map;
 
 public class CosmeticArmorType extends Cosmetic implements CosmeticUpdateBehavior {
     private final EquipmentSlot equipSlot;
@@ -36,18 +36,22 @@ public class CosmeticArmorType extends Cosmetic implements CosmeticUpdateBehavio
     @Override
     public void dispatchUpdate(@NotNull CosmeticUser user) {
         if (user.isInWardrobe()) return;
-        Entity entity = Bukkit.getEntity(user.getUniqueId());
+        Entity entity = user.getEntity();
         if (entity == null) return;
         if (Settings.getSlotOption(equipSlot).isRequireEmpty() && entity instanceof HumanEntity humanEntity) {
-            if (!humanEntity.getInventory().getItem(equipSlot).getType().isAir()) return;
+            if (!humanEntity.getInventory().getItem(equipSlot).getType().isAir()) {
+                if (equipSlot == EquipmentSlot.OFF_HAND) user.invalidateSelfOffhand();
+                return;
+            }
         }
         ItemStack item = getItem(user);
         if (item == null) return;
-        HMCCPacketManager.equipmentSlotUpdate(entity.getEntityId(), equipSlot, item, HMCCPacketManager.getViewers(entity.getLocation()));
+        user.sendEquipmentUpdates(entity, Map.of(equipSlot, item), true);
     }
 
     public ItemStack getItem(@NotNull CosmeticUser user) {
-        return getItem(user, user.getUserCosmeticItem(this));
+        // CosmeticUser already applies equipment components, color and metadata.
+        return user.getUserCosmeticItem(this);
     }
 
     public ItemStack getItem(@NotNull CosmeticUser user, ItemStack cosmeticItem) {

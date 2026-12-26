@@ -23,6 +23,15 @@ public class PaperPlayerGameListener implements Listener {
 
         boolean armorChanged = false;
         for (EquipmentSlot slot : event.getEquipmentChanges().keySet()) {
+            if (slot == EquipmentSlot.OFF_HAND) {
+                // The real offhand changed, so restore the cosmetic after the vanilla
+                // inventory update. Do not resync the entire inventory for this slot.
+                if (user.hasCosmeticInSlot(CosmeticSlot.OFFHAND)) {
+                    HMCCosmeticsPlugin.getScheduler().runTaskLater(player,
+                            () -> user.updateCosmetic(CosmeticSlot.OFFHAND), 1);
+                }
+                continue;
+            }
             CosmeticSlot cosmeticSlot = equipmentSlotToCosmeticType(slot);
             if (cosmeticSlot == null) continue;
 
@@ -47,6 +56,7 @@ public class PaperPlayerGameListener implements Listener {
         if (user == null) return;
         if (user.isInWardrobe()) return;
         if (user.hasCosmeticInSlot(CosmeticSlot.BACKPACK)) user.respawnBackpack();
+        if (user.hasCosmeticInSlot(CosmeticSlot.OFFHAND)) user.updateCosmetic(CosmeticSlot.OFFHAND);
     }
 
     private CosmeticSlot equipmentSlotToCosmeticType(EquipmentSlot equipmentSlot) {

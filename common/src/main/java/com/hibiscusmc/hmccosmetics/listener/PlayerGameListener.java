@@ -152,6 +152,7 @@ public class PlayerGameListener implements Listener {
             if (user != null) {
                 user.refreshWorldState();
                 user.refreshBackpackPackets();
+                if (user.hasCosmeticInSlot(CosmeticSlot.OFFHAND)) user.updateCosmetic(CosmeticSlot.OFFHAND);
             }
         }, 1L);
     }
