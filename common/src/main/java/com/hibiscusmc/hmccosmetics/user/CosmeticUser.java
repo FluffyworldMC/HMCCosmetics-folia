@@ -56,8 +56,10 @@ public class CosmeticUser implements CosmeticHolder {
     private UUID cosmeticWorld;
     // Owned by the player's entity scheduler. Do not repeatedly equip an unchanged
     // offhand on the local client just to keep nearby viewers up to date.
-    private ItemStack lastSelfOffhandItem;
-    private ItemStack lastSelfRealOffhandItem;
+    private byte[] lastSelfOffhandItem;
+    private byte[] lastSelfRealOffhandItem;
+    private boolean offhandSnapshotFailureReported;
+    private static final byte[] EMPTY_ITEM_SNAPSHOT = new byte[0];
     private final HashMap<CosmeticSlot, Cosmetic> playerCosmetics = new HashMap<>();
     private UserWardrobeManager userWardrobeManager;
     private UserBalloonManager userBalloonManager;
@@ -432,13 +434,25 @@ public class CosmeticUser implements CosmeticHolder {
         }
 
         ItemStack realOffhand = owner.getInventory().getItem(EquipmentSlot.OFF_HAND);
-        boolean changed = !offhand.equals(lastSelfOffhandItem) || !Objects.equals(realOffhand, lastSelfRealOffhandItem);
+        // Compare serialized item data instead of comparing or cloning live CraftItemStack
+        // instances. Different wrappers/component implementations can have incompatible
+        // equals() implementations on newer server forks.
+        byte[] cosmeticSnapshot = snapshotOffhand(offhand);
+        byte[] realSnapshot = snapshotOffhand(realOffhand);
+        boolean cacheable = cosmeticSnapshot != null && realSnapshot != null;
+        if (cacheable) offhandSnapshotFailureReported = false;
+        boolean changed = !cacheable || !Arrays.equals(cosmeticSnapshot, lastSelfOffhandItem)
+                || !Arrays.equals(realSnapshot, lastSelfRealOffhandItem);
         viewers.removeIf(viewer -> uniqueId.equals(viewer.getUniqueId()));
         if (forceSelfOffhand || changed) {
             viewers.add(owner);
             NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), items).sendPacket(viewers);
-            lastSelfOffhandItem = offhand.clone();
-            lastSelfRealOffhandItem = realOffhand == null ? null : realOffhand.clone();
+            if (cacheable) {
+                lastSelfOffhandItem = cosmeticSnapshot;
+                lastSelfRealOffhandItem = realSnapshot;
+            } else {
+                invalidateSelfOffhand();
+            }
             return;
         }
 
@@ -451,6 +465,21 @@ public class CosmeticUser implements CosmeticHolder {
         selfItems.remove(EquipmentSlot.OFF_HAND);
         if (!selfItems.isEmpty()) {
             NMSHandlers.getHandler().getPacketBuilder().buildEntityEquipmentSlotUpdatePacket(entity.getEntityId(), selfItems).sendPacket(List.of(owner));
+        }
+    }
+
+    private byte @Nullable [] snapshotOffhand(@Nullable ItemStack item) {
+        try {
+            return item == null || item.isEmpty() ? EMPTY_ITEM_SNAPSHOT : item.serializeAsBytes();
+        } catch (RuntimeException exception) {
+            // A non-serializable custom item must not break the user's entity tick.
+            // Fall back to the original packet refresh only for this item.
+            if (!offhandSnapshotFailureReported) {
+                offhandSnapshotFailureReported = true;
+                MessagesUtil.sendDebugMessages("Offhand snapshot unavailable for " + uniqueId
+                        + " (" + item.getClass().getName() + "): " + exception);
+            }
+            return null;
         }
     }
 

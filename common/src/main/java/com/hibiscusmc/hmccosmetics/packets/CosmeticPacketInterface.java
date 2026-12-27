@@ -109,8 +109,8 @@ public class CosmeticPacketInterface implements PacketInterface {
                 if (Settings.getSlotOption(slot).isRequireEmpty() && !player.getInventory().getItem(slot).getType().isAir())
                     continue;
 
-                CosmeticArmorType cosmeticArmor = (CosmeticArmorType) user.getCosmetic(cosmeticSlot);
-                if (cosmeticArmor == null) continue;
+                // A custom CosmeticProvider is allowed to return a different type.
+                if (!(user.getCosmetic(cosmeticSlot) instanceof CosmeticArmorType)) continue;
                 ItemStack item = user.getUserCosmeticItem(cosmeticSlot);
                 if (item == null) continue;
                 armor.put(slot, item);

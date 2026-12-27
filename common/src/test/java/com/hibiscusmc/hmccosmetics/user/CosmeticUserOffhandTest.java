@@ -16,10 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.mockito.Mockito.*;
 
 class CosmeticUserOffhandTest {
+    private static final AtomicInteger NEXT_ITEM = new AtomicInteger();
     @Test
     void keepsOwnerStableWhileSendingOffhandToNewViewers() {
         UUID id = UUID.randomUUID();
@@ -106,16 +108,37 @@ class CosmeticUserOffhandTest {
             packets.when(() -> HMCCPacketManager.getViewers(location))
                     .thenAnswer(call -> new ArrayList<>(List.of(owner)));
             user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, first), false);
+            // The item is a different Java wrapper with identical serialized components.
+            ItemStack equivalent = stack(first.serializeAsBytes());
+            user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, equivalent), false);
             user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, first), false);
             verify(packet, times(1)).sendPacket(List.of(owner));
             user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, second), false);
             verify(packet, times(2)).sendPacket(List.of(owner));
+
+            // A custom stack whose component codec throws must not break the entity task.
+            ItemStack incompatible = mock(ItemStack.class);
+            when(incompatible.serializeAsBytes()).thenThrow(new ClassCastException("incompatible component"));
+            user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, incompatible), false);
+            user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, incompatible), false);
+            verify(packet, times(4)).sendPacket(List.of(owner));
+
+            // Recover deduplication once the offending item is replaced.
+            user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, first), false);
+            user.sendEquipmentUpdates(owner, Map.of(EquipmentSlot.OFF_HAND, equivalent), false);
+            verify(packet, times(5)).sendPacket(List.of(owner));
+            verify(first, never()).clone();
+            verify(equivalent, never()).clone();
         }
     }
 
     private static ItemStack stack() {
+        return stack(new byte[] {(byte) NEXT_ITEM.incrementAndGet()});
+    }
+
+    private static ItemStack stack(byte[] data) {
         ItemStack item = mock(ItemStack.class);
-        when(item.clone()).thenReturn(item);
+        when(item.serializeAsBytes()).thenAnswer(call -> data.clone());
         return item;
     }
 }
